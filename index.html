@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Den AI-didaktiske relationsmodel – symmetrisk</title>
+  <style>
+    :root {
+      --w: 180; /* fælles bredde på felter */
+      --h: 100; /* fælles højde på felter */
+      --r: 14;  /* hjørneradius */
+      --stroke: 2; /* linjetykkelse */
+      --gap: 25; /* luft mellem felter (styres af placering + denne margin) */
+      --font: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      
+      /* Farvepalette */
+      --primary: #7A4CE0; /* Lilla accent (midt tone) */
+      --primary-light: #F1E9FF; /* Lys lilla baggrund */
+      --primary-dark: #5A35B3; /* Mørkere lilla */
+      --text: #2C3E50; /* Mørk grå tekst */
+      --text-light: #5A6C7D; /* Lysere grå tekst */
+      --border: #D1D9E0; /* Lys grå kant */
+      --shadow: rgba(122, 76, 224, 0.12); /* Lilla skygge */
+    }
+    body {
+      margin: 0; background: linear-gradient(135deg, var(--primary-light) 0%, #ffffff 100%);
+      font-family: var(--font);
+      display: grid; place-items: center; min-height: 100vh;
+    }
+
+    
+    .stage {
+      position: relative; width: min(90vw, 700px); aspect-ratio: 1 / 1; max-width: 700px;
+      outline: none;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px var(--shadow);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+    svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+    h1 {
+      position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+      font-size: clamp(18px, 2.5vw, 28px); font-weight: 700; color: var(--text);
+      margin: 0; z-index: 10; white-space: nowrap;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    /* Symmetrisk layout: venstre – center – højre */
+    .shell { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 24px; align-items: start; width: min(96vw, 1200px); margin: 0 auto; }
+    /* Lodrette stakke i siderne med ens mellemrum */
+    .side { position: static; display: flex; flex-direction: column; gap: 12px; }
+    .side.left { justify-self: end; }
+    .side.right { justify-self: start; }
+    .side h2 { position: static !important; top: auto !important; left: auto !important; right: auto !important; margin: 0; }
+    .side h2 a { color: inherit; text-decoration: none; }
+    .side h2 a:hover { text-decoration: underline; }
+    .subhead {
+      position: fixed; top: 32px; left: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      cursor: pointer;
+    }
+    .subhead-2 {
+      position: fixed; top: 104px; left: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      cursor: pointer;
+    }
+    .subhead-3 {
+      position: fixed; top: 248px; left: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      cursor: pointer;
+    }
+    .subhead-4 {
+      position: fixed; top: 176px; left: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .subhead-5 {
+      position: fixed; top: 32px; right: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      cursor: pointer;
+    }
+    .subhead-6 {
+      position: fixed; top: 120px; right: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+      cursor: pointer;
+    }
+    .subhead-7 {
+      position: fixed; top: 192px; right: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .subhead-8 {
+      position: fixed; top: 248px; right: 32px;
+      font-size: clamp(12px, 1.6vw, 16px); font-weight: 600; color: var(--text-light);
+      margin: 0; z-index: 100; white-space: nowrap; letter-spacing: 0.2px;
+      background: rgba(255, 255, 255, 0.6);
+      padding: 6px 10px; border-radius: 12px; border: 1px solid var(--border);
+      box-shadow: 0 2px 8px var(--shadow);
+    }
+    .box {
+      position: absolute; width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
+      border: var(--stroke) solid var(--primary); border-radius: calc(var(--r) * 1px);
+      display: grid; place-items: center; text-align: center; padding: 8px; box-sizing: border-box;
+      background: linear-gradient(135deg, #ffffff 0%, var(--primary-light) 100%);
+      font-size: clamp(12px, 1.5vw, 18px); font-weight: 600; line-height: 1.15;
+      user-select: none;
+      color: var(--text);
+      box-shadow: 0 4px 12px var(--shadow);
+      transition: all 0.3s ease;
+    }
+    
+    .box.clickable { cursor: pointer; }
+    .box.clickable:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--shadow);
+    }
+    .box.clickable:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    
+    #C {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      border-color: var(--primary-dark);
+    }
+    /* Popover (modal) */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.35); backdrop-filter: blur(2px);
+      display: none; z-index: 200;
+    }
+    .popover {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: min(96vw, 760px); max-height: min(88vh, 820px);
+      background: #fff; color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 12px 32px var(--shadow);
+      padding: 20px 20px 16px 20px; display: none; z-index: 201;
+    }
+    .popover h3 { margin: 0 0 8px 0; font-size: 18px; color: var(--text); }
+    .popover p { margin: 0; color: var(--text-light); }
+    /* Gør længere indhold nemt at overskue */
+    #popover-content,
+    #popoverT-content,
+    #popoverTR-content,
+    #popoverBR-content {
+      margin-top: 8px;
+      max-height: calc(80vh - 100px);
+      overflow: auto;
+    }
+    .popover .close-btn {
+      position: absolute; top: 8px; right: 10px; border: 0; background: transparent;
+      font-size: 18px; cursor: pointer; color: var(--text-light);
+    }
+
+    /* Responsivt layout */
+    @media (max-width: 1200px) {
+      .shell { width: min(96vw, 1000px); }
+    }
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; row-gap: 16px; column-gap: 0; width: 96vw; }
+      .side { align-items: center; }
+      .stage { width: 96vw; max-width: 96vw; }
+      :root { --w: 160; --h: 90; }
+    }
+    @media (max-width: 600px) {
+      :root { --w: 140; --h: 80; }
+      h1 { font-size: clamp(16px, 5vw, 24px); }
+      .side { gap: 10px; }
+      .side h2 { font-size: clamp(12px, 3.6vw, 15px); }
+      .popover { width: min(98vw, 560px); max-height: 88vh; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="side left">
+      <h2 class="subhead" aria-hidden="true">Hvad er Den AI-didaktiske<br>relationsmodel?</h2>
+      <h2 class="subhead-2" aria-hidden="true">Hvorfor er modellen<br>relationel?</h2>
+    <h2 class="subhead-4" aria-hidden="true"><a href="https://youtu.be/JFO95-WMPN4" target="_blank" rel="noopener noreferrer">Videopræsentation<br>af modellen</a></h2>
+      <h2 class="subhead-3" aria-hidden="true">Hvilke principper bygger<br>modellen på?</h2>
+    </div>
+  <div class="stage" id="stage">
+    <h1>Den AI-didaktiske relationsmodel</h1>
+    <!-- Forbindelseslinjer tegnes i dette SVG-lag -->
+    <svg id="wires" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid meet"></svg>
+
+    <!-- Felter (samme størrelse, runde hjørner) -->
+    <!-- Center -->
+    <div class="box clickable" id="C" data-cx="500" data-cy="450" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="popover">AI som supplement</div>
+
+    <!-- Seks yderfelter, placeret som en regelmæssig sekskant rundt om midten -->
+    <div class="box clickable" id="T"   data-cx="500" data-cy="180" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="popover-T">AI's rolle i læreprocessor</div>
+    <div class="box clickable" id="TR"  data-cx="780" data-cy="280" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="popover-TR">Elevforudsætninger</div>
+    <div class="box clickable" id="BR"  data-cx="780" data-cy="620" tabindex="0" role="button" aria-haspopup="dialog" aria-controls="popover-BR">Rammer og etik</div>
+    <div class="box clickable" id="B"   data-cx="500" data-cy="720">Mål</div>
+    <div class="box clickable" id="BL"  data-cx="220" data-cy="620">Indhold</div>
+    <div class="box clickable" id="TL"  data-cx="220" data-cy="280">Dokumentation og vurdering</div>
+    </div>
+    <div class="side right">
+      <h2 class="subhead-5" aria-hidden="true">Tekstanalyse anvendt ud fra<br>Den AI-didaktiske<br>relationsmodel</h2>
+      <h2 class="subhead-6" aria-hidden="true">Præsentation af<br>AI-Tekstanalyse</h2>
+      <h2 class="subhead-7" aria-hidden="true"><a href="Lærervejledning til Tekstanalyse med Copilot og ChatGPT.pdf" target="_blank" rel="noopener noreferrer">Lærervejledning</a></h2>
+      <h2 class="subhead-8" aria-hidden="true"><a href="https://chatgpt.com/g/g-68c28a412bf48191a35367058a743be4-tekstanalyse" target="_blank" rel="noopener noreferrer">Link til<br>AI-Tekstanalyse</a></h2>
+    </div>
+  </div>
+  
+  <!-- Popover elements -->
+  <div class="overlay" id="overlay"></div>
+  <div class="popover" id="popover" role="dialog" aria-modal="true" aria-labelledby="popover-title">
+    <button class="close-btn" id="popover-close" aria-label="Luk">×</button>
+    <h3 id="popover-title">AI som supplement</h3>
+    <div id="popover-content">
+      <p>AI i undervisningen skal fungere som et supplement – aldrig som erstatning. AI bruges til at støtte elevens tænkning gennem spørgsmål, ikke til at producere svar. Læreren leder processen, eleven skaber indholdet, og AI hjælper i små, styrbare doser. Fokus er på faglighed, ejerskab og dannelse, og teknologien anvendes kun, når den reelt styrker læring.</p>
+      <ul>
+        <li>AI må kun understøtte – ikke erstatte – lærerens og elevens arbejde.</li>
+        <li>Teknologien bruges til at åbne teksten og fastholde elevens tænkning via to åbne spørgsmål ad gangen.</li>
+        <li>Læreren styrer mål og aktivitet, eleven producerer svar, og AI hjælper imellem – i små doser.</li>
+        <li>AI fungerer som et didaktisk redskab, ikke som en automat til færdige løsninger.</li>
+        <li>Den sokratiske spørgestil og begrænsning til to spørgsmål sikrer elevens kognitive ejerskab.</li>
+        <li>AI må ikke rette, skrive eller vurdere – kun støtte med spørgsmål og spejlinger.</li>
+        <li>Supplerende brug styrker motivation og mestring ved at fremhæve elevens egne ord og valg.</li>
+        <li>Ved tvivl bringes arbejdet tilbage til eleven: læreren spørger ind til tekst og formulering.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-T" role="dialog" aria-modal="true" aria-labelledby="popoverT-title">
+    <button class="close-btn" id="popoverT-close" aria-label="Luk">×</button>
+    <h3 id="popoverT-title">AI’s rolle i læreprocessen</h3>
+    <div id="popoverT-content">
+      <p>AI’s rolle i læreprocessen er at fungere som en spørgende og lyttende dialogpartner, der understøtter elevens refleksion og forståelse – uden at give svarene. AI skal hjælpe eleven til selv at opdage betydning i sproget, med udgangspunkt i tekstens indhold og elevens egne iagttagelser.</p>
+      <ul>
+        <li>AI skal stille åbne, korte spørgsmål, der hjælper eleven med at opdage betydning – ikke give færdige svar.</li>
+        <li>AI fungerer som en stilladserende støtte, der respekterer elevens kognitive kapacitet og fremmer aktiv læring.</li>
+        <li>AI’s rolle bygger på <a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotskys zone for nærmeste udvikling</a>: hjælp gives lige over elevens nuværende niveau.</li>
+        <li>Den sokratiske spørgestil sikrer, at forståelsen opstår hos eleven – AI igangsætter og fastholder refleksionen.</li>
+        <li>AI fremmer sproglig opmærksomhed ved at dirigere elevens blik mod ord og tekstsignaler i konteksten.</li>
+        <li>AI beder om tekstnære iagttagelser – ikke gæt – og styrker dermed elevens evne til at finde belæg.</li>
+        <li>AI understøtter analyse ved at stille spørgsmål, der holder eleven tæt på teksten og dens struktur.</li>
+        <li>AI’s opgave er at fastholde den lærende samtale og sikre, at eleven vender tilbage til teksten.</li>
+        <li>AI er en refleksionspartner – ikke en indholdsproducent – og skal aldrig overtage elevens opgave.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-TR" role="dialog" aria-modal="true" aria-labelledby="popoverTR-title">
+    <button class="close-btn" id="popoverTR-close" aria-label="Luk">×</button>
+    <h3 id="popoverTR-title">Elevforudsætninger</h3>
+    <div id="popoverTR-content">
+      <p>Elevforudsætninger er fundamentet for al AI-støtte i tekstanalyse. Når vi kender elevens sproglige niveau, adgangsvej til teksten og motivation, kan AI bruges præcist og respektfuldt – som en spørgende partner, der understøtter refleksion uden at overtage arbejdet.</p>
+      <ul>
+        <li>Elevens sproglige niveau, adgangsvej og motivation afgør, hvordan AI bedst kan støtte læringen.</li>
+        <li>AI skal stille få, åbne og tekstnære spørgsmål, så eleven forbliver aktiv og ikke overvældes.</li>
+        <li>Støtten skal placeres lige over elevens nuværende niveau – i tråd med <a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotskys zone for nærmeste udvikling</a>.</li>
+        <li>AI understøtter sproglig opmærksomhed ved at pege på konkrete ord og formuleringer i kontekst.</li>
+        <li>Læringsprocessen organiseres i en enkel rytme: to spørgsmål → kort svar → stop – for at beskytte opmærksomheden.</li>
+        <li>Motivation er en forudsætning, ikke en bonus – små, synlige fremskridt styrker mod og engagement – jf. <a href="https://en.wikipedia.org/wiki/Self-determination_theory" target="_blank" rel="noopener noreferrer">Deci & Ryan</a>.</li>
+        <li>AI’s rolle er at fastholde elevens refleksion – ikke at levere fortolkninger eller besvarelser.</li>
+        <li>Materialevalg skal være praksisnært og relevant – AI’s spørgsmål skal pege ind i elevens faglige verden.</li>
+        <li>Teknologivaner og tryghed er centrale – AI skal bygge ovenpå den adgangsvej, eleven allerede mestrer.</li>
+        <li>Elevforudsætninger indhentes løbende og nænsomt – som en samtale, ikke som en test.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-BR" role="dialog" aria-modal="true" aria-labelledby="popoverBR-title">
+    <button class="close-btn" id="popoverBR-close" aria-label="Luk">×</button>
+    <h3 id="popoverBR-title">Rammer og etik</h3>
+    <div id="popoverBR-content">
+      <p>Skolen skaber klare og etiske rammer for brug af AI i sprogfagene. Fokus er på ansvarlighed, tilgængelighed, elevens ejerskab og gennemsigtighed. AI skal støtte læring uden at overtage elevens arbejde, og både lærere og elever skal kende og følge tydelige retningslinjer.</p>
+      <ul>
+        <li>Skolen skal vælge godkendte AI-værktøjer med kendt databehandling og tydelig brugspolitik.</li>
+        <li>Læreren introducerer rammerne for AI-brug i starten af undervisningen, så alle ved, hvad der er acceptabelt.</li>
+        <li>Persondata må ikke deles.</li>
+        <li>Tilgængelighed er en etisk forpligtelse – støtteværktøjer som tekst-til-tale skal være standard – jf. <a href="https://en.wikipedia.org/wiki/Secondary_orality" target="_blank" rel="noopener noreferrer">Walter Ong</a>.</li>
+        <li>AI fungerer kun som spørgende sparringspartner og må ikke levere færdige produkter eller analyser.</li>
+        <li>Elever dokumenterer kort, hvordan AI blev brugt, som en del af digital dannelse og faglig gennemsigtighed.</li>
+        <li>AI’s udsagn skal altid kontrolleres mod den konkrete tekst – kildekritik og tekstbelæg er centrale.</li>
+        <li>Praktiske rammer som adgang til læse-/skriveteknologi sikrer, at alle elever får samme forudsætning for deltagelse.</li>
+        <li>Rollefordelingen er tydelig: læreren leder, AI stiller spørgsmål, eleven svarer og reflekterer.</li>
+        <li>Skolen informerer elever og forældre om formål, værktøjer og aftaler, så AI ses som pædagogisk støtte.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-BL" role="dialog" aria-modal="true" aria-labelledby="popoverBL-title">
+    <button class="close-btn" id="popoverBL-close" aria-label="Luk">×</button>
+    <h3 id="popoverBL-title">Mål</h3>
+    <div id="popoverBL-content">
+      <p>Mål skal være konkrete, tilgængelige og vurderbare – med fokus på elevens handlinger og refleksioner. AI fungerer som en spørgende støtte, ikke som producent. Målet er at skabe progression, motivation og ejerskab gennem små, opnåelige skridt.</p>
+      <ul>
+        <li>Mål beskriver elevens handlinger – ikke AI's output. (<a href="https://www.simplypsychology.org/john-dewey.html" target="_blank" rel="noopener noreferrer">John Dewey</a>)</li>
+        <li>Mål styrer aktivitet, AI-støtte og vurdering i sammenhæng. (<a href="https://en.wikipedia.org/wiki/Constructive_alignment" target="_blank" rel="noopener noreferrer">Constructive Alignment – John Biggs</a>)</li>
+        <li>AI bruges som spørgende støtte – ikke som producent. (<a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Lev Vygotsky – Zone of Proximal Development</a>)</li>
+        <li>Mål skal være små og opnåelige – tæt på elevens udviklingszone. (<a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Lev Vygotsky – ZPD</a>)</li>
+        <li>Mikromål skaber tydelig progression. (<a href="https://www.flowcentre.org/9-dimensions-to-flow" target="_blank" rel="noopener noreferrer">Flow – Mihaly Csikszentmihalyi</a>)</li>
+        <li>Mål formuleres modalitetsneutralt. (<a href="https://archive.org/details/oralityliteracyt0000ongw" target="_blank" rel="noopener noreferrer">Walter Ong – Orality and Literacy</a>)</li>
+        <li>Eleven kan vælge forskellige veje til samme mål. (<a href="https://www.simplypsychology.org/self-determination-theory.html" target="_blank" rel="noopener noreferrer">Deci & Ryan – Self-Determination Theory</a>)</li>
+        <li>Mål dækker forståelse, skrivning og tale. (<a href="https://en.wikipedia.org/wiki/George_Lakoff" target="_blank" rel="noopener noreferrer">George Lakoff – Cognitive Linguistics</a>)</li>
+        <li>Mål kobles til konkrete kriterier. (<a href="https://en.wikipedia.org/wiki/Noticing_hypothesis" target="_blank" rel="noopener noreferrer">Noticing Hypothesis – Richard Schmidt</a>)</li>
+        <li>En 'exit-linje' binder mål og proces sammen. (<a href="https://www.edutopia.org/topic/design-thinking" target="_blank" rel="noopener noreferrer">Design Thinking i uddannelse</a>)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-BL2" role="dialog" aria-modal="true" aria-labelledby="popoverBL2-title">
+    <button class="close-btn" id="popoverBL2-close" aria-label="Luk">×</button>
+    <h3 id="popoverBL2-title">Indhold</h3>
+    <div id="popoverBL2-content">
+      <p>Indhold beskriver, hvordan indhold i sprogfagene skal udvælges og tilpasses, så det understøtter læringsmål, er tilgængeligt for alle elever og fungerer godt sammen med AI som spørgende støtte. Indholdet skal være kort, praksisnært, modalt fleksibelt og etisk forsvarligt, og det skal gøre det muligt at vurdere elevens progression og forståelse.</p>
+      <ul>
+        <li>AI fungerer bedst, når indholdet ligger lige over elevens nuværende niveau – jf. <a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotsky</a>.</li>
+        <li>Praksisnære tekster skaber genkendelse og øger chancen for sproglig opmærksomhed.</li>
+        <li>Poetiske eller fortællende uddrag med arbejdsrelaterede temaer kan motivere og åbne for fortolkning.</li>
+        <li>Hver tekst bør have lydvej og visuel støtte, så alle elever kan få adgang – uanset læseform.</li>
+        <li>Progression i indhold går fra det konkrete og forudsigelige til det mere åbne.</li>
+        <li>Indholdet skal invitere eleven til at bruge sin egen faglige viden og refleksion.</li>
+        <li>Et godt indhold gør det realistisk for eleven at svare præcist på et af to spørgsmål – og opleve succes.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-TL" role="dialog" aria-modal="true" aria-labelledby="popoverTL-title">
+    <button class="close-btn" id="popoverTL-close" aria-label="Luk">×</button>
+    <h3 id="popoverTL-title">Dokumentation og vurdering</h3>
+    <div id="popoverTL-content">
+      <p>Dokumentation og vurdering i tekstanalyse skal fokusere på elevens egne handlinger og refleksioner – ikke på AI’s output. Gennem små, konkrete bidrag som svar på spørgsmål og teksthenvisninger skabes et grundlag for vurdering. Formatet skal være enkelt, tilgængeligt og konsekvent, så både lærere og elever kan arbejde med det i praksis.</p>
+      <ul>
+        <li>Dokumentationen skal vise, hvad eleven selv kan – ikke hvad AI kan.</li>
+        <li>Elevens bidrag består af svar og teksthenvisninger.</li>
+        <li>Formatet er enkelt og fleksibelt: tekst, billede eller lyd – afhængigt af elevens styrker.</li>
+        <li>Vurderingen følger målene og ser efter præcis det, aktiviteten har trænet – jf. <a href="https://en.wikipedia.org/wiki/Constructive_alignment" target="_blank" rel="noopener noreferrer">constructive alignment</a>.</li>
+        <li>Formativ feedback fokuserer på elevens næste lille skridt og bygger på konkrete mikrohandlinger – inspireret af <a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotsky</a>.</li>
+        <li>Konsekvent format (to spørgsmål, elevens svar, tekstbelæg) sikrer pålidelighed og sammenlignelighed.</li>
+        <li>AI må ikke levere færdige produkter – kun spørgsmål og forslag til næste skridt.</li>
+        <li>Læreren samler dokumentationen, som giver et retvisende billede af progression over tid.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-intro" role="dialog" aria-modal="true" aria-labelledby="popover-intro-title">
+    <button class="close-btn" id="popover-intro-close" aria-label="Luk">×</button>
+    <h3 id="popover-intro-title">Hvad er Den AI-didaktiske relationsmodel?</h3>
+    <div id="popover-intro-content">
+      <p>Den AI-didaktiske relationsmodel er et dynamisk værktøj, der hjælper undervisere med at integrere kunstig intelligens på en fagligt og etisk forsvarlig måde. Modellen bygger på relationel tænkning, hvor alle undervisningens elementer – elev, mål, indhold, AI-rolle, vurdering og rammer – påvirker hinanden gensidigt. AI bruges som en sokratisk dialogpartner, der stiller spørgsmål og understøtter refleksion, men aldrig leverer færdige svar.</p>
+      <p>Modellen sikrer, at AI-støtte tilpasses elevens niveau og motivation, og at læringsmål, aktiviteter og vurdering hænger tæt sammen. Den fremmer elevens ejerskab, sproglige opmærksomhed og progression gennem små, opnåelige skridt. Samtidig sætter den klare etiske rammer for brugen af AI i undervisningen, så teknologien altid fungerer som supplement – ikke som erstatning.</p>
+    </div>
+  </div>
+  <div class="popover" id="popover-relationel" role="dialog" aria-modal="true" aria-labelledby="popover-relationel-title">
+    <button class="close-btn" id="popover-relationel-close" aria-label="Luk">×</button>
+    <h3 id="popover-relationel-title">Hvorfor relationsmodel?</h3>
+    <div id="popover-relationel-content">
+      <p>Hvorfor skal AI-modellen forstås som en relationsmodel? Fordi alle felter – elev, mål, indhold, AI-rolle, vurdering og rammer – påvirker hinanden gensidigt. Undervisningen ses som et dynamisk samspil, hvor ændringer ét sted kræver justeringer andre steder. Modellen er ikke en fast opskrift, men et styringsredskab til løbende, professionelle valg.</p>
+      <ul>
+        <li>Modellen er relationel, fordi alle felter påvirker og afhænger af hinanden.</li>
+        <li>Ændringer i elevens forudsætninger kræver justering af mål, indhold, AI-rolle og dokumentation.</li>
+        <li>Mål, aktivitet og vurdering skal hænge tæt sammen for at sikre valid læring.</li>
+        <li>AI's spørgsmål formes af elevens svar og lærerens styring – ikke af en fast skabelon.</li>
+        <li>Rammer og etik styrer de øvrige felter og skaber ro, når de er tydelige.</li>
+        <li>Lærer, elev og AI har forskellige roller, som skal holdes adskilt for at bevare fagligheden.</li>
+        <li>Hvis AI producerer svar, kollapser relationen til mål og vurdering – elevens arbejde forsvinder.</li>
+        <li>Dokumentation fra én lektion informerer næste lektion og skaber cyklisk progression.</li>
+        <li>Modellen er et dynamisk værktøj – ikke en statisk "best practice"-plakat.</li>
+        <li>Intet valg står alene; alle beslutninger skal ses i lyset af deres konsekvenser for de andre felter.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-principper" role="dialog" aria-modal="true" aria-labelledby="popover-principper-title">
+    <button class="close-btn" id="popover-principper-close" aria-label="Luk">×</button>
+    <h3 id="popover-principper-title">Principper i den AI-didaktiske relationsmodel</h3>
+    <div id="popover-principper-content">
+      <p>Den AI-didaktiske relationsmodel bygger på en række pædagogiske og etiske principper, der sikrer, at AI anvendes som en spørgende støtte i undervisningen – aldrig som erstatning. Modellen er relationel og dynamisk, og alle felter påvirker hinanden: elev, mål, indhold, AI-rolle, vurdering og rammer.</p>
+      <ul>
+        <li>Relationel tænkning: Alle undervisningens elementer påvirker hinanden og skal justeres i sammenhæng.</li>
+        <li>Elevens forudsætninger i centrum: AI-støtte skal tage udgangspunkt i elevens niveau og motivation. (<a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotsky</a>)</li>
+        <li>Målstyret undervisning: Mål, aktivitet og vurdering skal hænge tæt sammen. (<a href="https://en.wikipedia.org/wiki/Constructive_alignment" target="_blank" rel="noopener noreferrer">constructive alignment</a>)</li>
+        <li>AI som spørgende støtte: AI fungerer som sokratisk dialogpartner og stilladserende støtte. (<a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotsky</a>)</li>
+        <li>Små og opnåelige mål: Eleven skal kunne nå målet med passende støtte. (<a href="https://www.simplypsychology.org/zone-of-proximal-development.html" target="_blank" rel="noopener noreferrer">Vygotsky</a>)</li>
+        <li>Motivation og ejerskab: Valgfrihed og små fremskridt styrker engagement. (<a href="https://en.wikipedia.org/wiki/Self-determination_theory" target="_blank" rel="noopener noreferrer">Deci & Ryan</a>)</li>
+        <li>Modalitetsneutralitet: Mål og indhold skal kunne nås via tekst, lyd eller billede. (<a href="https://en.wikipedia.org/wiki/Secondary_orality" target="_blank" rel="noopener noreferrer">Walter Ong</a>)</li>
+        <li>Sproglig opmærksomhed: AI skal pege på ord og tekstsignaler i konteksten.</li>
+        <li>Etiske rammer: AI må ikke producere indhold, og persondata skal beskyttes.</li>
+        <li>Dokumentation og progression: Elevens egne svar og refleksioner danner grundlag for vurdering. (<a href="https://en.wikipedia.org/wiki/Constructive_alignment" target="_blank" rel="noopener noreferrer">constructive alignment</a>)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-tekstanalyse" role="dialog" aria-modal="true" aria-labelledby="popover-tekstanalyse-title">
+    <button class="close-btn" id="popover-tekstanalyse-close" aria-label="Luk">×</button>
+    <h3 id="popover-tekstanalyse-title">Præsentation af AI-Tekstanalyse</h3>
+    <div id="popover-tekstanalyse-content">
+      <p><a href="https://chatgpt.com/g/g-68c28a412bf48191a35367058a743be4-tekstanalyse" target="_blank" rel="noopener noreferrer">Tekstanalyse</a> er en sokratisk AI designet til brug i undervisningen. Den fungerer som en spørgende dialogpartner, der understøtter elevernes refleksioner uden at levere færdige analyser eller svar. Fokus er på at fastholde elevens ejerskab, styrke sproglig opmærksomhed og skabe progression gennem små, styrbare skridt.</p>
+      <ul>
+        <li>Fungerer som dialogpartner, ikke indholdsproducent</li>
+        <li>Stiller åbne spørgsmål i korte sekvenser</li>
+        <li>Fremhæver elevens egne ord og valg</li>
+        <li>Arbejder tekstnært for at styrke sproglig opmærksomhed</li>
+        <li>Skaber plads til refleksion frem for færdige svar</li>
+      </ul>
+    </div>
+  </div>
+  <div class="popover" id="popover-tekstanvendt" role="dialog" aria-modal="true" aria-labelledby="popover-tekstanvendt-title">
+    <button class="close-btn" id="popover-tekstanvendt-close" aria-label="Luk">×</button>
+    <h3 id="popover-tekstanvendt-title">Tekstanalyse anvendt ud fra Den AI-didaktiske relationsmodel</h3>
+    <div id="popover-tekstanvendt-content">
+      <p><a href="https://chatgpt.com/g/g-68c28a412bf48191a35367058a743be4-tekstanalyse" target="_blank" rel="noopener noreferrer">Tekstanalyse</a> er udviklet i overensstemmelse med principperne i Den AI-didaktiske relationsmodel. Modellen ser undervisningen som et dynamisk samspil, hvor AI fungerer som et støttende redskab, der altid tager udgangspunkt i elevens forudsætninger og lærerens mål.</p>
+      <ul>
+        <li>Relationel tænkning: Spørgsmål tilpasses elevens svar og lærerens intentioner, så alle felter i modellen hænger sammen.</li>
+        <li>Elevforudsætninger: Støtten gives lige over elevens niveau i tråd med Vygotskys zone for nærmeste udvikling.</li>
+        <li>AI som spørgende støtte: Tekstanalyse stiller altid to åbne spørgsmål ad gangen og fungerer som sokratisk sparringspartner.</li>
+        <li>Målstyret undervisning: Spørgsmål kobles til læringsmål og understøtter vurdering gennem elevens svar og teksthenvisninger.</li>
+        <li>Motivation og ejerskab: Elevernes egne formuleringer og valg er i centrum, så refleksionen opleves som deres eget arbejde.</li>
+        <li>Etiske rammer: Tekstanalyse producerer ikke indhold eller vurderinger – den understøtter udelukkende gennem spørgsmål.</li>
+        <li>Dokumentation og progression: Elevens svar danner grundlag for evaluering, synlig progression og næste skridt i læreprocessen.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // Hjælpefunktion: placer .box ud fra data-cx/cy (SVG-koordinater i 1000x1000 viewBox)
+    function placeBoxes() {
+      const stage = document.getElementById('stage');
+      const rect = stage.getBoundingClientRect();
+      const scaleX = rect.width / 1000; const scaleY = rect.height / 1000;
+      document.querySelectorAll('.box').forEach(el => {
+        const cx = parseFloat(el.dataset.cx); const cy = parseFloat(el.dataset.cy);
+        const w = parseFloat(getComputedStyle(el).width); // pixel i layout
+        const h = parseFloat(getComputedStyle(el).height);
+        el.style.left = (cx * scaleX - w/2) + 'px';
+        el.style.top  = (cy * scaleY - h/2) + 'px';
+      });
+    }
+
+    // Geometri: find punkt på rektanglets kant i retning mod (tx,ty)
+    function edgePoint(cx, cy, w, h, tx, ty) {
+      const dx = tx - cx, dy = ty - cy;
+      const ax = Math.abs(dx), ay = Math.abs(dy);
+      const halfW = w/2, halfH = h/2;
+      const t = Math.max(ax / halfW, ay / halfH);
+      return { x: cx + dx / t, y: cy + dy / t };
+    }
+
+    // Tegn en lige streg mellem to bokse, men kun fra kant til kant
+    function wireBetween(svg, a, b) {
+      const w = parseFloat(getComputedStyle(a).width),  h = parseFloat(getComputedStyle(a).height);
+      const w2 = parseFloat(getComputedStyle(b).width), h2 = parseFloat(getComputedStyle(b).height);
+      const cx1 = parseFloat(a.dataset.cx), cy1 = parseFloat(a.dataset.cy);
+      const cx2 = parseFloat(b.dataset.cx), cy2 = parseFloat(b.dataset.cy);
+      const p1 = edgePoint(cx1, cy1, w, h, cx2, cy2);
+      const p2 = edgePoint(cx2, cy2, w2, h2, cx1, cy1);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', p1.x); line.setAttribute('y1', p1.y);
+      line.setAttribute('x2', p2.x); line.setAttribute('y2', p2.y);
+      line.setAttribute('stroke', 'var(--primary)');
+      line.setAttribute('stroke-width', getComputedStyle(document.documentElement).getPropertyValue('--stroke'));
+      line.setAttribute('stroke-linecap', 'round');
+      svg.appendChild(line);
+    }
+
+    function draw() {
+      placeBoxes();
+      const svg = document.getElementById('wires');
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      const ids = ['T','TR','BR','B','BL','TL'];
+      const boxes = Object.fromEntries(['C','T','TR','BR','B','BL','TL'].map(id => [id, document.getElementById(id)]));
+
+      // Forbind yderfelterne som en sekskant
+      for (let i = 0; i < ids.length; i++) {
+        const a = boxes[ids[i]]; const b = boxes[ids[(i+1)%ids.length]];
+        wireBetween(svg, a, b);
+      }
+      // Forbind hvert yderfelt til midten
+      ids.forEach(id => wireBetween(svg, boxes[id], boxes['C']));
+    }
+
+    new ResizeObserver(draw).observe(document.getElementById('stage'));
+    window.addEventListener('load', () => {
+      draw();
+      const overlay = document.getElementById('overlay');
+      const popover = document.getElementById('popover');
+      const closeBtn = document.getElementById('popover-close');
+      const popoverT = document.getElementById('popover-T');
+      const closeBtnT = document.getElementById('popoverT-close');
+      const popoverTR = document.getElementById('popover-TR');
+      const closeBtnTR = document.getElementById('popoverTR-close');
+      const popoverBR = document.getElementById('popover-BR');
+      const closeBtnBR = document.getElementById('popoverBR-close');
+      const popoverBL = document.getElementById('popover-BL');
+      const closeBtnBL = document.getElementById('popoverBL-close');
+      const popoverBL2 = document.getElementById('popover-BL2');
+      const closeBtnBL2 = document.getElementById('popoverBL2-close');
+      const popoverTL = document.getElementById('popover-TL');
+      const closeBtnTL = document.getElementById('popoverTL-close');
+      const popoverIntro = document.getElementById('popover-intro');
+      const closeBtnIntro = document.getElementById('popover-intro-close');
+      const popoverRelationel = document.getElementById('popover-relationel');
+      const closeBtnRelationel = document.getElementById('popover-relationel-close');
+      const popoverTekstanalyse = document.getElementById('popover-tekstanalyse');
+      const closeBtnTekstanalyse = document.getElementById('popover-tekstanalyse-close');
+      const popoverTekstanvendt = document.getElementById('popover-tekstanvendt');
+      const closeBtnTekstanvendt = document.getElementById('popover-tekstanvendt-close');
+      const popoverPrincipper = document.getElementById('popover-principper');
+      const closeBtnPrincipper = document.getElementById('popover-principper-close');
+      const centerBox = document.getElementById('C');
+      const tBox = document.getElementById('T');
+      const trBox = document.getElementById('TR');
+      const brBox = document.getElementById('BR');
+      const blBox = document.getElementById('B');
+      const bl2Box = document.getElementById('BL');
+      const tlBox = document.getElementById('TL');
+      const introBox = document.querySelector('.side.left .subhead');
+      const relationelBox = document.querySelector('.side.left .subhead-2');
+      const principperBox = document.querySelector('.side.left .subhead-3');
+      const tekstanalyseBox = document.querySelector('.side.right .subhead-6');
+      const tekstanvendtBox = document.querySelector('.side.right .subhead-5');
+
+      function openPopover() {
+        overlay.style.display = 'block';
+        popover.style.display = 'block';
+      }
+      function openPopoverT() {
+        overlay.style.display = 'block';
+        popoverT.style.display = 'block';
+      }
+      function openPopoverTR() {
+        overlay.style.display = 'block';
+        popoverTR.style.display = 'block';
+      }
+      function openPopoverBR() {
+        overlay.style.display = 'block';
+        popoverBR.style.display = 'block';
+      }
+      function openPopoverBL() {
+        overlay.style.display = 'block';
+        popoverBL.style.display = 'block';
+      }
+      function openPopoverBL2() {
+        overlay.style.display = 'block';
+        popoverBL2.style.display = 'block';
+      }
+      function openPopoverTL() {
+        overlay.style.display = 'block';
+        popoverTL.style.display = 'block';
+      }
+      function openPopoverIntro() {
+        overlay.style.display = 'block';
+        popoverIntro.style.display = 'block';
+      }
+      function openPopoverRelationel() {
+        overlay.style.display = 'block';
+        popoverRelationel.style.display = 'block';
+      }
+      function openPopoverPrincipper() {
+        overlay.style.display = 'block';
+        popoverPrincipper.style.display = 'block';
+      }
+      function openPopoverTekstanalyse() {
+        overlay.style.display = 'block';
+        popoverTekstanalyse.style.display = 'block';
+      }
+      function openPopoverTekstanvendt() {
+        overlay.style.display = 'block';
+        popoverTekstanvendt.style.display = 'block';
+      }
+      function closePopover() {
+        overlay.style.display = 'none';
+        popover.style.display = 'none';
+        popoverT.style.display = 'none';
+        popoverTR.style.display = 'none';
+        popoverBR.style.display = 'none';
+        popoverBL.style.display = 'none';
+        popoverBL2.style.display = 'none';
+        popoverTL.style.display = 'none';
+        popoverIntro.style.display = 'none';
+        popoverRelationel.style.display = 'none';
+        popoverPrincipper.style.display = 'none';
+        popoverTekstanalyse.style.display = 'none';
+        popoverTekstanvendt.style.display = 'none';
+      }
+
+      centerBox.addEventListener('click', openPopover);
+      tBox.addEventListener('click', openPopoverT);
+      trBox.addEventListener('click', openPopoverTR);
+      brBox.addEventListener('click', openPopoverBR);
+      blBox.addEventListener('click', openPopoverBL);
+      bl2Box.addEventListener('click', openPopoverBL2);
+      tlBox.addEventListener('click', openPopoverTL);
+      introBox.addEventListener('click', openPopoverIntro);
+      relationelBox.addEventListener('click', openPopoverRelationel);
+      principperBox.addEventListener('click', openPopoverPrincipper);
+      tekstanalyseBox.addEventListener('click', openPopoverTekstanalyse);
+      tekstanvendtBox.addEventListener('click', openPopoverTekstanvendt);
+      overlay.addEventListener('click', closePopover);
+      closeBtn.addEventListener('click', closePopover);
+      closeBtnT.addEventListener('click', closePopover);
+      closeBtnTR.addEventListener('click', closePopover);
+      closeBtnBR.addEventListener('click', closePopover);
+      closeBtnBL.addEventListener('click', closePopover);
+      closeBtnBL2.addEventListener('click', closePopover);
+      closeBtnTL.addEventListener('click', closePopover);
+      closeBtnIntro.addEventListener('click', closePopover);
+      closeBtnRelationel.addEventListener('click', closePopover);
+      closeBtnPrincipper.addEventListener('click', closePopover);
+      closeBtnTekstanalyse.addEventListener('click', closePopover);
+      closeBtnTekstanvendt.addEventListener('click', closePopover);
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePopover(); });
+    });
+  </script>
+</body>
+</html>
